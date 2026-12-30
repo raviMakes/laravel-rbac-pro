@@ -1,0 +1,70 @@
+{
+    "name": "ravimakes/laravel-rbac-pro",
+    "description": "Advanced role and permission management package for Laravel with hierarchical roles, multi-tenant scoping, explicit denies, expiring assignments, and wildcard matching.",
+    "keywords": [
+        "laravel",
+        "rbac",
+        "roles",
+        "permissions",
+        "authorization",
+        "acl",
+        "multi-tenant",
+        "security"
+    ],
+    "homepage": "https://github.com/raviMakes/laravel-rbac-pro",
+    "license": "MIT",
+    "type": "library",
+    "authors": [
+        {
+            "name": "raviMakes",
+            "homepage": "https://github.com/raviMakes",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "illuminate/auth": "^10.0|^11.0|^12.0",
+        "illuminate/cache": "^10.0|^11.0|^12.0",
+        "illuminate/console": "^10.0|^11.0|^12.0",
+        "illuminate/contracts": "^10.0|^11.0|^12.0",
+        "illuminate/database": "^10.0|^11.0|^12.0",
+        "illuminate/support": "^10.0|^11.0|^12.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^2.9|^3.0",
+        "laravel/pint": "^1.13",
+        "orchestra/testbench": "^8.0|^9.0|^10.0",
+        "phpunit/phpunit": "^10.5|^11.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "RaviMakes\\RbacPro\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "RaviMakes\\RbacPro\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit",
+        "analyse": "vendor/bin/phpstan analyse --memory-limit=512M",
+        "format": "vendor/bin/pint",
+        "format-test": "vendor/bin/pint --test"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "RaviMakes\\RbacPro\\RbacProServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

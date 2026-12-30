@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        $tableNames = config('rbac-pro.table_names');
+        $columnNames = config('rbac-pro.column_names');
+
+        if (empty($tableNames)) {
+            throw new \RuntimeException('Error: config/rbac-pro.php not loaded. Run [php artisan config:clear] and try again.');
+        }
+
+        Schema::create($tableNames['permissions'], function (Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->string('guard_name')->default('web');
+            $table->string('group')->nullable()->index();
+            $table->string('description')->nullable();
+            $table->timestamps();
+
+            $table->unique(['name', 'guard_name']);
+        });
+
+        Schema::create($tableNames['roles'], function (Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->string('guard_name')->default('web');
+            $table->string('description')->nullable();
+            $table->boolean('is_system')->default(false);
+            $table->timestamps();
+
+            $table->unique(['name', 'guard_name']);
+        });
+
+        Schema::create($tableNames['role_has_permissions'], function (Blueprint $table) use ($tableNames): void {
+            $table->foreignId('permission_id')
+                ->constrained($tableNames['permissions'])
+                ->cascadeOnDelete();
+            $table->foreignId('role_id')
+                ->constrained($tableNames['roles'])
+                ->cascadeOnDelete();
+
+            $table->primary(['permission_id', 'role_id']);
+        });
+
+        Schema::create($tableNames['role_hierarchy'], function (Blueprint $table) use ($tableNames): void {
+            $table->foreignId('parent_role_id')
+                ->constrained($tableNames['roles'])
+                ->cascadeOnDelete();
+            $table->foreignId('child_role_id')
+                ->constrained($tableNames['roles'])
+                ->cascadeOnDelete();
+
+            $table->primary(['parent_role_id', 'child_role_id']);
+        });
+
+        Schema::create($tableNames['model_has_roles'], function (Blueprint $table) use ($tableNames, $columnNames): void {
+            $table->id();
+            $table->foreignId('role_id')
+                ->constrained($tableNames['roles'])
+                ->cascadeOnDelete();
+            $table->string('model_type');
+            $table->string($columnNames['model_morph_key']);
+            $table->string('scope_type')->nullable();
+            $table->string($columnNames['scope_morph_key'])->nullable();
+            $table->timestamp('expires_at')->nullable()->index();
+            $table->timestamps();
+
+            $table->index(['model_type', $columnNames['model_morph_key']], 'mhr_model_idx');
+            $table->index(['scope_type', $columnNames['scope_morph_key']], 'mhr_scope_idx');
+            $table->unique(
+                ['role_id', 'model_type', $columnNames['model_morph_key'], 'scope_type', $columnNames['scope_morph_key']],
+                'mhr_unique_assignment'
+            );
+        });
+
+        Schema::create($tableNames['model_has_permissions'], function (Blueprint $table) use ($tableNames, $columnNames): void {
+            $table->id();
+            $table->foreignId('permission_id')
+                ->constrained($tableNames['permissions'])
+                ->cascadeOnDelete();
+            $table->string('model_type');
+            $table->string($columnNames['model_morph_key']);
+            $table->string('scope_type')->nullable();
+            $table->string($columnNames['scope_morph_key'])->nullable();
+            $table->boolean('is_forbidden')->default(false);
+            $table->timestamp('expires_at')->nullable()->index();
+            $table->timestamps();
+
+            $table->index(['model_type', $columnNames['model_morph_key']], 'mhp_model_idx');
+            $table->index(['scope_type', $columnNames['scope_morph_key']], 'mhp_scope_idx');
+            $table->unique(
+                ['permission_id', 'model_type', $columnNames['model_morph_key'], 'scope_type', $columnNames['scope_morph_key']],
+                'mhp_unique_assignment'
+            );
+        });
+    }
+
+    public function down(): void
+    {
+        $tableNames = config('rbac-pro.table_names');
+
+        Schema::dropIfExists($tableNames['model_has_permissions']);
+        Schema::dropIfExists($tableNames['model_has_roles']);
+        Schema::dropIfExists($tableNames['role_hierarchy']);
+        Schema::dropIfExists($tableNames['role_has_permissions']);
+        Schema::dropIfExists($tableNames['roles']);
+        Schema::dropIfExists($tableNames['permissions']);
+    }
+};
